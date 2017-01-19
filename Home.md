@@ -50,7 +50,33 @@ ALTER TABLE `last_message`
 -- after insert trigger
 
 DELIMITER $$
-CREATE TRIGGER `update_last_message` AFTER INSERT ON `archive`
+CREATE TRIGGER `after_insert_archive` AFTER INSERT ON `archive`
+FOR EACH ROW 
+BEGIN
+  SET @NEW_PEER = SUBSTRING_INDEX(NEW.peer, '@', 1);
+  SET @COUNT = (SELECT COUNT(*) FROM last_message WHERE peer1 = NEW.username AND peer2 = @NEW_PEER);
+    IF @COUNT = 0 THEN
+      INSERT INTO last_message (peer1, peer2, body, timestamp) VALUES (NEW.username, @NEW_PEER, NEW.txt, NEW.timestamp); 
+    ELSE
+      UPDATE last_message SET body = NEW.txt, timestamp = NEW.timestamp WHERE peer1 = NEW.username AND peer2 = @NEW_PEER;
+    END IF;
+
+  SET @COUNT = (SELECT COUNT(*) FROM last_message WHERE peer2 = NEW.username AND peer1 = @NEW_PEER);
+    IF @COUNT = 0 THEN 
+      INSERT INTO last_message (peer1, peer2, body, timestamp) VALUES (@NEW_PEER, NEW.username, NEW.txt,  NEW.timestamp); 
+    ELSE
+      UPDATE last_message SET body = NEW.txt, timestamp = NEW.timestamp WHERE peer2 = NEW.username AND peer1 = @NEW_PEER;
+    END IF;
+
+END
+$$
+DELIMITER ;
+
+
+-- after update trigger
+
+DELIMITER $$
+CREATE TRIGGER `after_update_archive` AFTER UPDATE ON `archive`
 FOR EACH ROW 
 BEGIN
   SET @NEW_PEER = SUBSTRING_INDEX(NEW.peer, '@', 1);
