@@ -12,7 +12,7 @@ Convert time zone online:
 
 ```sql
 DELIMITER $$
-CREATE TRIGGER `update_delay_timestamp` BEFORE INSERT ON `archive`
+CREATE TRIGGER `before_insert_archive` BEFORE INSERT ON `archive`
 FOR EACH ROW
 BEGIN
     SET @XML = NEW.xml;
@@ -101,7 +101,7 @@ DELIMITER ;
 -- after delete trigger
 
 DELIMITER $$
-CREATE TRIGGER `delete_last_message` AFTER DELETE ON `archive`
+CREATE TRIGGER `after_delete_archive` AFTER DELETE ON `archive`
 FOR EACH ROW 
 BEGIN
   SET @OLD_PEER = SUBSTRING_INDEX(OLD.peer, '@', 1);
