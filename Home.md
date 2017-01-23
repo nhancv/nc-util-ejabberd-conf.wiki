@@ -12,9 +12,11 @@ Convert time zone online:
 
 ```sql
 DELIMITER $$
+DROP TRIGGER IF EXISTS `before_insert_archive`$$
 CREATE TRIGGER `before_insert_archive` BEFORE INSERT ON `archive`
 FOR EACH ROW
 BEGIN
+	-- verify timestamp
     SET @XML = NEW.xml;
     SET @KEY = "stamp='";
     SET @DELAY_L = LOCATE("stamp='",@XML) + LENGTH(@KEY);
@@ -23,6 +25,24 @@ BEGIN
     IF @TIME_STAMP IS NOT NULL THEN
          SET NEW.timestamp = ROUND(UNIX_TIMESTAMP(CONVERT_TZ(@TIME_STAMP, '+00:00', @@global.time_zone))*1000000);
     END IF;
+
+    -- verify seen
+    SET @USER_NAME = NEW.username;
+    SET @FULL_PEER = NEW.peer;
+
+    SET @NEW_PEER = SUBSTRING_INDEX(@FULL_PEER, '@', 1);
+    SET @JSON = NEW.txt;
+
+	SET @KEY = "id='";
+	SET @DELAY_L = LOCATE(@KEY, @JSON) + LENGTH(@KEY);
+	SET @DELAY_R = LOCATE("' xmlns=", @JSON);
+	SET @MID = SUBSTRING(@JSON, @DELAY_L, @DELAY_R - @DELAY_L);
+
+	SET @COUNT_R = (SELECT COUNT(*) FROM archive WHERE username = @NEW_PEER AND peer LIKE CONCAT(@USER_NAME, '@%') AND xml LIKE CONCAT('%', @MID, '%') AND txt LIKE '%"read":true%');
+
+	IF @COUNT_R > 0 THEN
+		SET NEW.txt = REPLACE(NEW.txt, '"seen":false', '"seen":true');
+	END IF;
 END
 $$
 DELIMITER ;
