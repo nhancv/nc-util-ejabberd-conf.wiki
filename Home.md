@@ -269,8 +269,8 @@ BEGIN
       INSERT INTO read_counter (peer1, peer2, counter) VALUES (NEW.username, @NEW_PEER, 1);
     ELSE
       IF LOCATE('"read":true', @NEW_TXT) > 0 THEN
-		SET @COUNTER = (SELECT counter FROM read_counter WHERE peer1 = NEW.username AND peer2 = @NEW_PEER) - 1;
-      	UPDATE read_counter SET counter = @COUNTER WHERE peer1 = NEW.username AND peer2 = @NEW_PEER;
+        SET @COUNTER = (SELECT counter FROM read_counter WHERE peer1 = NEW.username AND peer2 = @NEW_PEER) - 1;
+        UPDATE read_counter SET counter = @COUNTER WHERE peer1 = NEW.username AND peer2 = @NEW_PEER;
       END IF;
     END IF;
 
@@ -280,7 +280,9 @@ BEGIN
       SET @NEW_TXT = (SELECT REPLACE(NEW.txt, '"read":true', '"read":false'));
       INSERT INTO last_message (peer1, peer2, body, timestamp) VALUES (NEW.username, @NEW_PEER, @NEW_TXT, NEW.timestamp);
     ELSE
-      UPDATE last_message SET body = @NEW_TXT, timestamp = NEW.timestamp WHERE peer1 = NEW.username AND peer2 = @NEW_PEER;
+      IF LOCATE('"read":true', @NEW_TXT) > 0 THEN
+        UPDATE last_message SET body = @NEW_TXT, timestamp = NEW.timestamp WHERE peer1 = NEW.username AND peer2 = @NEW_PEER;
+      END IF;
     END IF;
 
 
@@ -296,7 +298,7 @@ CREATE TRIGGER `after_delete_archive` AFTER DELETE ON `archive`
 FOR EACH ROW 
 BEGIN
   SET @OLD_PEER = SUBSTRING_INDEX(OLD.peer, '@', 1);
-  
+
   -- read_counter
   SET @COUNT = (SELECT COUNT(*) FROM read_counter WHERE peer1 = OLD.username AND peer2 = @OLD_PEER);
     IF @COUNT > 0 THEN
