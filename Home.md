@@ -41,7 +41,7 @@ BEGIN
     SET @COUNT_R = (SELECT COUNT(*) FROM archive WHERE username = @NEW_PEER AND peer LIKE CONCAT(@USER_NAME, '@%') AND xml LIKE CONCAT("%id='", @MID, "'%") AND txt LIKE '%"read":true%');
 
     IF @COUNT_R > 0 THEN
-        SET NEW.txt = REPLACE(NEW.txt, '"seen":false', '"seen":tt');
+        SET NEW.txt = REPLACE(NEW.txt, '"seen":false', '"seen":true');
     END IF;
 END
 $$
