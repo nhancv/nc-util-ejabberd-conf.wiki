@@ -124,7 +124,7 @@ BEGIN
     IF @COUNT = 0 THEN
       INSERT INTO read_counter (peer1, peer2, counter) VALUES (NEW.username, @NEW_PEER, 1);
     ELSE
-      IF LOCATE('"read":true', @NEW_TXT) > 0 THEN
+      IF LOCATE('"read":false', OLD.txt) > 0 AND LOCATE('"read":true', @NEW_TXT) > 0 THEN
         SET @COUNTER = (SELECT counter FROM read_counter WHERE peer1 = NEW.username AND peer2 = @NEW_PEER) - 1;
         IF @COUNTER >= 0 THEN
           UPDATE read_counter SET counter = @COUNTER WHERE peer1 = NEW.username AND peer2 = @NEW_PEER;
